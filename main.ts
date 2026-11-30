@@ -1,8 +1,8 @@
 // Lullock: Moon Phase Dial (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. The game it hands in is Moon Phase Dial:
+// screenshots/ from beside this file to /output, replacing any previous copy there, and writes
+// /output/dossier.json, the summary the judge reads, with the vendored make.fun library. The game it hands in is Moon Phase Dial:
 // one slow dial of eight moon phases the player turns by hand until the full moon reaches the
 // gold marker; the night dims and the hum quiets as it settles, and three slow breaths close it.
 // Put your 3 or 4 PNG or JPEG screenshots in screenshots/ (the first by name is the cover).
@@ -11,7 +11,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,12 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 mkdirSync(out, { recursive: true });
+// A re-run replaces the output instead of merging into it: a file deleted from game/ or screenshots/ since the
+// last run must not survive in the output and be handed in — or break the dossier, as a stale non-image in
+// screenshots/ does. Remove each destination first so the copy below is exactly the current source.
+rmSync(join(out, 'game'), { recursive: true, force: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+rmSync(join(out, 'screenshots'), { recursive: true, force: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 
